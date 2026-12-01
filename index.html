@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>README Creator</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📝%3C/text%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<style>
+:root {
+  --ink:#202124; --bg:#f6f7f9; --dots:#dfe3e8; --card:#fff;
+  --line:#dde1e6; --line-soft:#edf0f2; --muted:#777f87; --btn-ink:#4b4f55;
+  --shadow:rgba(31,35,40,.12); --on-ink:#fff;
+  --r-control:8px; --r-card:14px; --r-panel:16px;
+  --font:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme="light"]) {
+    --ink:#e8eaed; --bg:#141518; --dots:#2a2c31; --card:#1f2024;
+    --line:#33353b; --line-soft:#2a2c31; --muted:#9aa0a6; --btn-ink:#202124;
+    --shadow:rgba(0,0,0,.5); --on-ink:#202124; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ink:#e8eaed; --bg:#141518; --dots:#2a2c31; --card:#1f2024;
+  --line:#33353b; --line-soft:#2a2c31; --muted:#9aa0a6; --btn-ink:#202124;
+  --shadow:rgba(0,0,0,.5); --on-ink:#202124; color-scheme:dark;
+}
+
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+html { scroll-padding-top:env(safe-area-inset-top,0px); }
+body {
+  margin:0; min-width:320px; min-height:100vh;
+  padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);
+  font-family:var(--font); color:var(--ink); background:var(--bg);
+}
+body::before {
+  content:""; position:fixed; inset:0; pointer-events:none; opacity:.6;
+  background-image:radial-gradient(var(--dots) 2px,transparent 1px); background-size:25px 25px;
+}
+button, input, textarea { font:inherit; color:inherit; }
+:focus-visible { outline:2px solid #6C8EBF; outline-offset:2px; }
+
+.shell { position:relative; min-height:100vh; display:grid; place-items:center; padding:48px 20px; }
+
+/* ── Wizard ── */
+.wizard { width:min(520px,100%); text-align:center; }
+.brand { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:14px; }
+.logo { width:58px; height:58px; filter:drop-shadow(0 8px 14px rgba(0,0,0,.12)); }
+.brand-name { font-weight:800; letter-spacing:-.02em; }
+.progress { display:flex; justify-content:center; gap:7px; margin:18px 0 8px; }
+.dot { width:7px; height:7px; border-radius:99px; background:var(--line); transition:.25s; }
+.dot.active { width:24px; background:var(--dot); }
+
+.card-stage { position:relative; width:min(360px,calc(100vw - 48px)); margin:38px auto 0; transition:width .25s; }
+.card-stage.wide { width:min(460px,calc(100vw - 48px)); }
+.back-card {
+  position:absolute; width:111%; height:82%; left:-5%; top:-24px;
+  border:2px solid var(--border); border-radius:var(--r-card); background:var(--back); transform:rotate(5deg);
+}
+.front-card {
+  position:relative; z-index:2; min-height:190px; padding:28px 24px;
+  display:flex; align-items:center; justify-content:center;
+  border:2px solid var(--line); border-radius:var(--r-card); background:var(--card);
+  box-shadow:0 18px 45px var(--shadow);
+}
+
+/* The step container is a grid whose layout depends on the step: a single line with an attached button, or a textarea with the button below */
+#stepForm { display:grid; width:100%; gap:0; }
+#stepForm[data-kind="line"] { grid-template-columns:1fr 46px; grid-template-areas:"label label" "field next" "meta meta"; }
+#stepForm[data-kind="text"] { grid-template-columns:1fr; grid-template-areas:"label" "field" "meta" "next"; row-gap:8px; }
+.step-label { grid-area:label; font-size:clamp(20px,5vw,26px); line-height:1.2; font-weight:800; margin:0 0 24px; }
+#lineInput, #textInput { grid-area:field; width:100%; min-width:0; background:var(--card); border:1.5px solid var(--line); outline:none; padding:0 12px; }
+#lineInput { height:46px; border-right:0; border-radius:var(--r-control) 0 0 var(--r-control); }
+#stepForm.short #lineInput { text-align:center; }
+#textInput { display:block; padding:10px 12px; line-height:1.5; border-radius:var(--r-control); resize:none; max-height:220px; text-align:left; }
+#lineInput:focus, #textInput:focus { border-color:#7d8b9a; box-shadow:0 0 0 3px rgba(125,139,154,.2); }
+.meta { grid-area:meta; display:flex; justify-content:space-between; gap:12px; margin-top:8px; font-size:12px; color:var(--muted); text-align:left; }
+#stepForm[data-kind="text"] .meta { margin-top:0; }
+.counter { margin-left:auto; font-variant-numeric:tabular-nums; }
+.counter.near { color:#d4574f; }
+.next {
+  grid-area:next; height:46px; border:2px solid var(--border); background:var(--back);
+  color:var(--btn-ink); font-size:20px; cursor:pointer; transition:.18s transform,.18s filter;
+}
+#stepForm[data-kind="line"] .next { border-left:0; border-radius:0 var(--r-control) var(--r-control) 0; }
+#stepForm[data-kind="text"] .next { border-radius:var(--r-control); font-size:15px; font-weight:600; margin-top:4px; }
+.next:hover { filter:brightness(.97); }
+.next:active { transform:translateX(2px); }
+.back { margin-top:18px; border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:13px; }
+.back:hover { color:var(--ink); }
+
+/* ── Result ── */
+.output { width:min(980px,100%); display:grid; grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr); gap:22px; text-align:left; }
+.panel { border:1px solid var(--line); border-radius:var(--r-panel); background:var(--card); box-shadow:0 16px 40px var(--shadow); }
+.summary { padding:24px; }
+.summary h2 { margin:0 0 18px; font-size:20px; }
+.summary-row { display:flex; justify-content:space-between; gap:16px; padding:11px 0; border-bottom:1px solid var(--line-soft); }
+.summary-row:last-child { border:0; }
+.summary-row strong { color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.04em; }
+.summary-row span {
+  max-width:70%; text-align:right; overflow:hidden; overflow-wrap:anywhere;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical;
+}
+.preview { overflow:hidden; }
+.preview-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:16px 18px; border-bottom:1px solid var(--line-soft); }
+.preview-head h2 { margin:0; font-size:20px; }
+.actions { display:flex; gap:8px; }
+.action { border:1px solid var(--line); background:var(--card); border-radius:var(--r-control); padding:8px 10px; cursor:pointer; }
+.action.primary { background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
+#markdown { display:block; width:100%; height:560px; resize:none; border:0; outline:none; padding:22px; background:transparent; font-family:var(--mono); font-size:13px; line-height:1.6; }
+
+@media (max-width:760px) {
+  .output { grid-template-columns:1fr; }
+  .summary { order:2; }
+  #markdown { height:420px; }
+}
+.theme-toggle {
+  position:fixed; z-index:10; top:calc(12px + env(safe-area-inset-top,0px)); right:12px;
+  width:40px; height:40px; display:grid; place-items:center; padding:0;
+  border:1px solid var(--line); border-radius:99px; background:var(--card);
+  box-shadow:0 6px 18px var(--shadow); font-size:18px; line-height:1; cursor:pointer; transition:.18s transform;
+}
+.theme-toggle:hover { transform:scale(1.06); }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<button class="theme-toggle" id="themeButton" type="button"></button>
+
+<main class="shell">
+
+  <section class="wizard" id="wizard">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="README Creator logo">
+        <rect x="12" y="6" width="40" height="52" rx="6" fill="#FFF2CC" stroke="#D6B656" stroke-width="3"/>
+        <path d="M20 20h24M20 29h24M20 38h14" stroke="#D6B656" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="46" cy="46" r="9" fill="#82B366"/>
+        <path d="M42 46l3 3 5-6" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="brand-name">README Creator</span>
+    </div>
+
+    <div class="progress" id="progress" aria-hidden="true"></div>
+
+    <div class="card-stage" id="stage">
+      <div class="back-card"></div>
+      <div class="front-card">
+        <div id="stepForm" data-kind="line">
+          <label class="step-label" id="stepTitle"></label>
+          <input id="lineInput" type="text" autocomplete="off">
+          <textarea id="textInput" hidden></textarea>
+          <div class="meta"><span id="hint"></span><span class="counter" id="counter"></span></div>
+          <button class="next" id="nextButton" type="button" aria-label="Next">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <button class="back" id="backButton" type="button">← Back</button>
+  </section>
+
+  <section class="output" id="output" hidden>
+    <div class="panel summary">
+      <h2>Summary</h2>
+      <div id="summaryList"></div>
+    </div>
+    <div class="panel preview">
+      <div class="preview-head">
+        <h2>README.md</h2>
+        <div class="actions">
+          <button class="action" id="editButton" type="button">Edit</button>
+          <button class="action" id="copyButton" type="button">Copy</button>
+          <button class="action primary" id="downloadButton" type="button">Download</button>
+        </div>
+      </div>
+      <textarea id="markdown" readonly spellcheck="false" aria-label="README preview"></textarea>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* kind: 'line' = single-line input (short = compact, centered) · 'text' = auto-growing textarea · max = character limit */
+const STEPS = [
+  { name:'Name',        title:'What’s your project called?',     ph:'Project name',                         back:'#FFF2CC', border:'#D6B656', required:true, kind:'line', short:true, max:60,   hint:'Used as the README title' },
+  { name:'Tagline',     title:'Say it in a few words',           ph:'One sentence that sums it up',         back:'#DAE8FC', border:'#6C8EBF', required:true, kind:'text', rows:2,    max:140,  hint:'One or two lines' },
+  { name:'Description', title:'Describe it in general',          ph:'What it does, who it’s for and how it works', back:'#FFE6CC', border:'#D79B00', kind:'text', rows:5, max:600, hint:'A short paragraph is plenty' },
+  { name:'Tech stack',  title:'Which technologies did you use?', ph:'React, Node.js, PostgreSQL',           back:'#D5E8D4', border:'#82B366', kind:'line', max:200,             hint:'Separate with commas' },
+  { name:'Icon',        title:'Find an icon',                    ph:'https://example.com/icon.png',         back:'#F5F5F5', border:'#666666', kind:'line', max:300,             hint:'Image URL, optional' },
+  { name:'Screenshots', title:'Add some screenshots',            ph:'One image URL per line',               back:'#F8CECC', border:'#B85450', kind:'text', rows:3,    max:1000, hint:'One URL per line' },
+  { name:'References',  title:'Credit your references',          ph:'Libraries, articles, people to thank', back:'#E1D5E7', border:'#9673A6', kind:'text', rows:4,    max:500,  hint:'Optional' }
+];
+
+/* ── Markdown generation ── */
+const mdText  = s => s.replace(/\r?\n/g, ' ').replace(/([\\`*_{}\[\]<>#|])/g, '\\$1');
+const para    = s => s.split(/\r?\n/).map(l => mdText(l.trim())).filter(Boolean).join('\n\n');
+const safeUrl = u => { u = u.trim(); return /^(https?:\/\/|\.{0,2}\/)[^\s()<>]+$/i.test(u) ? u : ''; };
+const toList  = s => s.split(/[\n,;]/).map(v => v.trim()).filter(Boolean);
+
+function buildMarkdown(v) {
+  const out = ['# ' + mdText(v[0] || 'Project'), '', mdText(v[1] || 'A short description of this project.')];
+  const icon = safeUrl(v[4]);
+  if (icon) out.push('', `![Icon](${icon})`);
+  out.push('', '## 📖 Description', '', para(v[2] || 'Describe the goal and overall behavior of your project here.'));
+  if (v[3]) out.push('', '## 🛠️ Tech stack', '', ...toList(v[3]).map(t => '- ' + mdText(t)));
+  const shots = toList(v[5]).map(safeUrl).filter(Boolean);
+  if (shots.length) out.push('', '## 📸 Screenshots', '', ...shots.flatMap(u => [`![Screenshot](${u})`, '']));
+  if (v[6]) out.push('', '## 📚 References', '', para(v[6]));
+  out.push('', '## 🚀 Installation', '', '```bash', 'npm install', 'npm run dev', '```', '');
+  return out.join('\n');
+}
+
+/* ── State and elements ── */
+let current = 0;
+const values = STEPS.map(() => '');
+const $ = id => document.getElementById(id);
+const wizard = $('wizard'), output = $('output'), stage = $('stage'), form = $('stepForm');
+const title = $('stepTitle'), lineInput = $('lineInput'), textInput = $('textInput');
+const hint = $('hint'), counter = $('counter'), nextButton = $('nextButton'), backButton = $('backButton');
+const progress = $('progress');
+
+STEPS.forEach(() => { const d = document.createElement('span'); d.className = 'dot'; progress.appendChild(d); });
+
+const activeField = () => STEPS[current].kind === 'text' ? textInput : lineInput;
+const fit = t => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; };
+
+function updateCounter() {
+  const n = activeField().value.length, max = STEPS[current].max;
+  counter.textContent = `${n}/${max}`;
+  counter.classList.toggle('near', n > max * .9);
+}
+
+function render() {
+  const s = STEPS[current], isText = s.kind === 'text', f = activeField();
+  form.dataset.kind = s.kind;
+  form.classList.toggle('short', !!s.short);
+  stage.classList.toggle('wide', !s.short);
+  stage.style.setProperty('--back', s.back);
+  stage.style.setProperty('--border', s.border);
+  lineInput.hidden = isText; textInput.hidden = !isText;
+  lineInput.required = textInput.required = false;
+  f.required = !!s.required; f.placeholder = s.ph; f.maxLength = s.max; f.value = values[current];
+  if (isText) textInput.rows = s.rows;
+  title.htmlFor = f.id; title.textContent = s.title;
+  hint.textContent = s.hint + (isText ? ' · Enter to continue, Shift + Enter for a new line' : '');
+  nextButton.textContent = !isText ? '➤' : (current === STEPS.length - 1 ? 'Create README ➤' : 'Next ➤');
+  document.querySelectorAll('.dot').forEach((d, i) => {
+    d.classList.toggle('active', i === current);
+    d.style.setProperty('--dot', s.border);
+  });
+  backButton.style.visibility = current ? 'visible' : 'hidden';
+  updateCounter();
+  if (isText) fit(textInput);
+  requestAnimationFrame(() => { f.focus(); f.setSelectionRange(f.value.length, f.value.length); });
+}
+
+function showOutput() {
+  const list = $('summaryList');
+  list.replaceChildren(...STEPS.map((s, i) => {
+    const row = document.createElement('div'); row.className = 'summary-row';
+    const k = document.createElement('strong'); k.textContent = s.name;
+    const v = document.createElement('span');   v.textContent = values[i] || '—';
+    row.append(k, v);
+    return row;
+  }));
+  $('markdown').value = buildMarkdown(values);
+  wizard.hidden = true; output.hidden = false;
+}
+
+/* ── Events ── */
+nextButton.addEventListener('click', () => {
+  const f = activeField();
+  if (STEPS[current].required && !f.value.trim()) { f.reportValidity(); return; }
+  values[current] = f.value.trim();
+  if (current < STEPS.length - 1) { current++; render(); } else showOutput();
+});
+
+[lineInput, textInput].forEach(f => f.addEventListener('input', () => {
+  updateCounter();
+  if (f === textInput) fit(f);
+}));
+
+/* Enter continues on every step; Shift + Enter adds a new line in the textareas */
+[lineInput, textInput].forEach(f => f.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); nextButton.click(); }
+}));
+
+backButton.addEventListener('click', () => {
+  values[current] = activeField().value.trim();
+  if (current > 0) { current--; render(); }
+});
+
+$('editButton').addEventListener('click', () => {
+  output.hidden = true; wizard.hidden = false; current = STEPS.length - 1; render();
+});
+
+$('copyButton').addEventListener('click', async e => {
+  const btn = e.currentTarget, ta = $('markdown');
+  try { await navigator.clipboard.writeText(ta.value); }
+  catch { ta.select(); document.execCommand('copy'); }
+  btn.textContent = 'Copied!';
+  setTimeout(() => btn.textContent = 'Copy', 1400);
+});
+
+$('downloadButton').addEventListener('click', () => {
+  const blob = new Blob([$('markdown').value], { type:'text/markdown' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'README.md'; a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* Theme toggle: follows the system until the person picks one, then remembers the choice */
+const themeRoot = document.documentElement, themeButton = $('themeButton');
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const isDark = () => themeRoot.dataset.theme ? themeRoot.dataset.theme === 'dark' : systemDark.matches;
+function paintTheme() {
+  const dark = isDark(), label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  themeButton.textContent = dark ? '☀️' : '🌙';
+  themeButton.setAttribute('aria-label', label); themeButton.title = label;
+}
+themeButton.addEventListener('click', () => {
+  const next = isDark() ? 'light' : 'dark';
+  themeRoot.dataset.theme = next;
+  try { localStorage.setItem('theme', next); } catch {}
+  paintTheme();
+});
+systemDark.addEventListener('change', paintTheme);
+paintTheme();
+
+render();
+</script>
+</body>
+</html>
