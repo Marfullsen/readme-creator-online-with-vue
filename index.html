@@ -1,13 +1,183 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Readme creator online</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>README Creator online</title>
+  <style>
+    :root { --ink:#202124; --paper:#fffdf8; --yellow:#fff2cc; --yellow-border:#d6b656; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-width:320px; min-height:100vh; font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:var(--ink); background:#f6f7f9; }
+    body::before { content:""; position:fixed; inset:0; pointer-events:none; background-image:radial-gradient(#dfe3e8 1px,transparent 1px); background-size:18px 18px; opacity:.45; }
+    button,input,textarea { font:inherit; }
+    .shell { position:relative; min-height:100vh; display:grid; place-items:center; padding:48px 20px; }
+    .wizard { width:min(520px,100%); text-align:center; }
+    .brand { display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:14px; }
+    .brand img { width:58px; height:58px; object-fit:contain; filter:drop-shadow(0 8px 14px rgba(0,0,0,.12)); }
+    .brand-name { font-weight:800; letter-spacing:-.02em; }
+    .progress { display:flex; justify-content:center; gap:7px; margin:18px 0 8px; }
+    .dot { width:7px; height:7px; border-radius:99px; background:#d7dade; transition:.25s; }
+    .dot.active { width:24px; background:var(--dot,#d6b656); }
+    .card-stage { position:relative; width:min(360px,calc(100vw - 48px)); margin:38px auto 0; }
+    .back-card { position:absolute; width:92%; height:82%; left:4%; top:-24px; border:2px solid var(--border); border-radius:14px; background:var(--back); transform:rotate(5deg); }
+    .front-card { position:relative; z-index:2; min-height:190px; border:2px solid #d9dde2; border-radius:14px; background:white; box-shadow:0 18px 45px rgba(31,35,40,.12); display:flex; align-items:center; justify-content:center; padding:28px 24px; }
+    .step-label { display:block; font-size:clamp(20px,5vw,26px); line-height:1.2; font-weight:800; margin:0 0 24px; }
+    .form-row { display:flex; justify-content:center; align-items:stretch; }
+    input { width:min(250px,58vw); height:46px; border:1.5px solid #cfd4da; border-right:0; border-radius:8px 0 0 8px; padding:0 12px; outline:none; background:#fff; text-align:center; }
+    input:focus { border-color:#7d8b9a; box-shadow:0 0 0 3px rgba(125,139,154,.12); }
+    .next { width:46px; height:46px; border:2px solid var(--border); border-left:0; border-radius:0 8px 8px 0; background:var(--back); color:#4b4f55; font-size:20px; cursor:pointer; transition:.18s transform,.18s filter; }
+    .next:hover { filter:brightness(.97); }
+    .next:active { transform:translateX(2px); }
+    .back { margin-top:18px; border:0; background:transparent; color:#858b93; cursor:pointer; font-size:13px; }
+    .back:hover { color:#202124; }
+
+    .output { display:none; width:min(980px,100%); grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr); gap:22px; text-align:left; }
+    .output.visible { display:grid; }
+    .wizard.hidden { display:none; }
+    .panel { border:1px solid #dde1e6; border-radius:16px; background:white; box-shadow:0 16px 40px rgba(31,35,40,.08); }
+    .summary { padding:24px; }
+    .summary h2,.preview-head h2 { margin:0 0 18px; font-size:20px; }
+    .summary-row { display:flex; justify-content:space-between; gap:16px; padding:11px 0; border-bottom:1px solid #edf0f2; }
+    .summary-row:last-child { border:0; }
+    .summary-row strong { color:#777f87; font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+    .summary-row span { text-align:right; }
+    .preview { overflow:hidden; }
+    .preview-head { display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid #edf0f2; }
+    .preview-head h2 { margin:0; }
+    .actions { display:flex; gap:8px; }
+    .action { border:1px solid #dfe3e7; background:#fff; border-radius:8px; padding:8px 10px; cursor:pointer; }
+    .action.primary { background:#202124; color:white; border-color:#202124; }
+    textarea { width:100%; height:560px; resize:none; border:0; outline:none; padding:22px; font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace; font-size:13px; line-height:1.6; }
+    @media (max-width:760px) { .output.visible { grid-template-columns:1fr; } textarea { height:420px; } .summary { order:2; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="wizard" id="wizard">
+      <div class="brand">
+        <img src="https://raw.githubusercontent.com/Marfullsen/readme-creator-online-with-vue/dev/src/assets/readme-creator-icon.webp" alt="" />
+        <span class="brand-name">README Creator</span>
+      </div>
+      <div class="progress" id="progress"></div>
+      <div class="card-stage" id="stage">
+        <div class="back-card" id="backCard"></div>
+        <div class="front-card">
+          <form id="stepForm">
+            <label class="step-label" id="stepTitle"></label>
+            <div class="form-row">
+              <input id="stepInput" autocomplete="off" />
+              <button class="next" type="submit" aria-label="Siguiente">➤</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <button class="back" id="backButton" type="button">← Atrás</button>
+    </section>
+
+    <section class="output" id="output">
+      <aside class="panel summary">
+        <h2>Información</h2>
+        <div id="summaryList"></div>
+      </aside>
+      <article class="panel preview">
+        <header class="preview-head">
+          <h2>README generado</h2>
+          <div class="actions">
+            <button class="action" id="editButton">Editar</button>
+            <button class="action primary" id="copyButton">Copiar</button>
+            <button class="action" id="downloadButton">Descargar</button>
+          </div>
+        </header>
+        <textarea id="markdown" spellcheck="false" aria-label="README Markdown"></textarea>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const steps = [
+      { title:'¿Cómo se llama el proyecto?', placeholder:'Nombre del proyecto', back:'#FFF2CC', border:'#D6B656', required:true },
+      { title:'Cuéntalo en pocas palabras', placeholder:'En simples palabras', back:'#DAE8FC', border:'#6C8EBF', required:true },
+      { title:'Descríbelo de manera general', placeholder:'Explícalo en un resumen', back:'#FFE6CC', border:'#D79B00', required:false },
+      { title:'¿Qué tecnologías usaste?', placeholder:'Tecnologías usadas', back:'#D5E8D4', border:'#82B366', required:false },
+      { title:'Encuentra un ícono', placeholder:'URL o nombre de un ícono', back:'#F5F5F5', border:'#666666', required:false },
+      { title:'Sube algunas capturas', placeholder:'URLs de screenshots', back:'#F8CECC', border:'#B85450', required:false },
+      { title:'Nombra algunas referencias', placeholder:'Referencias y agradecimientos', back:'#E1D5E7', border:'#9673A6', required:false }
+    ];
+
+    let current = 0;
+    const values = Array(steps.length).fill('');
+    const wizard = document.querySelector('#wizard');
+    const output = document.querySelector('#output');
+    const stage = document.querySelector('#stage');
+    const title = document.querySelector('#stepTitle');
+    const input = document.querySelector('#stepInput');
+    const form = document.querySelector('#stepForm');
+    const progress = document.querySelector('#progress');
+    const backButton = document.querySelector('#backButton');
+
+    steps.forEach((_, i) => {
+      const dot = document.createElement('span'); dot.className = 'dot'; dot.dataset.index = i; progress.appendChild(dot);
+    });
+
+    function render() {
+      const step = steps[current];
+      title.textContent = step.title;
+      input.placeholder = step.placeholder;
+      input.required = step.required;
+      input.value = values[current];
+      stage.style.setProperty('--back', step.back);
+      stage.style.setProperty('--border', step.border);
+      document.querySelectorAll('.dot').forEach((dot,i) => {
+        dot.classList.toggle('active', i === current);
+        dot.style.setProperty('--dot', step.border);
+      });
+      backButton.style.visibility = current ? 'visible' : 'hidden';
+      requestAnimationFrame(() => input.focus());
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      if (steps[current].required && !input.value.trim()) {
+        input.reportValidity(); return;
+      }
+      values[current] = input.value.trim();
+      if (current < steps.length - 1) { current++; render(); }
+      else showOutput();
+    });
+
+    backButton.addEventListener('click', () => { values[current] = input.value.trim(); if (current > 0) { current--; render(); } });
+
+    function esc(value) { return value || '—'; }
+    function shield(text) { return encodeURIComponent(text).replace(/%20/g,'%20'); }
+
+    function buildMarkdown() {
+      const name = values[0] || 'Proyecto';
+      const tech = values[3] ? `\n\n## 🛠️ Tecnologías\n\n${values[3].split(/[;,]/).map(v => v.trim()).filter(Boolean).map(v => `- ${v}`).join('\n')}` : '';
+      const icon = values[4] ? `\n\n![Icono](${values[4]})` : '';
+      const screenshots = values[5] ? `\n\n## 📸 Capturas\n\n${values[5].split(/[\n,;]/).map(v => v.trim()).filter(Boolean).map(v => `![Captura](${v})`).join('\n\n')}` : '';
+      const refs = values[6] ? `\n\n## 📚 Referencias\n\n${values[6]}` : '';
+      return `# ${name}\n\n${values[1] || 'Una breve descripción de este proyecto.'}\n${icon}\n\n## 📖 Descripción\n\n${values[2] || 'Describe aquí el objetivo y el funcionamiento general de la aplicación.'}${tech}${screenshots}${refs}\n\n## 🚀 Instalación\n\n\`\`\`bash\nnpm install\nnpm run dev\n\`\`\`\n`;
+    }
+
+    function showOutput() {
+      wizard.classList.add('hidden'); output.classList.add('visible');
+      const names = ['Nombre','Resumen','Descripción','Tecnologías','Ícono','Capturas','Referencias'];
+      document.querySelector('#summaryList').innerHTML = steps.map((_,i) => `<div class="summary-row"><strong>${names[i]}</strong><span>${esc(values[i]).replace(/</g,'&lt;')}</span></div>`).join('');
+      document.querySelector('#markdown').value = buildMarkdown();
+    }
+
+    document.querySelector('#editButton').addEventListener('click', () => { output.classList.remove('visible'); wizard.classList.remove('hidden'); current = steps.length - 1; render(); });
+    document.querySelector('#copyButton').addEventListener('click', async event => {
+      const textarea = document.querySelector('#markdown');
+      await navigator.clipboard.writeText(textarea.value);
+      event.currentTarget.textContent = '¡Copiado!'; setTimeout(() => event.currentTarget.textContent = 'Copiar', 1400);
+    });
+    document.querySelector('#downloadButton').addEventListener('click', () => {
+      const blob = new Blob([document.querySelector('#markdown').value], {type:'text/markdown'});
+      const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'README.md'; link.click(); URL.revokeObjectURL(link.href);
+    });
+
+    render();
+  </script>
+</body>
 </html>
